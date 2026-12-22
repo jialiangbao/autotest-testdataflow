@@ -6,7 +6,9 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     PYTHONUNBUFFERED=1 \
     TDF_HEADLESS=true
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
+ARG DEBIAN_MIRROR=https://mirrors.tuna.tsinghua.edu.cn
+RUN sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
     && python3 -m venv /opt/uv \
     && /opt/uv/bin/pip install --no-cache-dir uv==0.11.23 --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
     && ln -s /opt/uv/bin/uv /usr/local/bin/uv
