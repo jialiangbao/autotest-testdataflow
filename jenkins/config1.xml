@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<flow-definition plugin="workflow-job">
+  <description>TestDataFlow UI regression: dynamic case selection, daily builds, JUnit result upload. Credentials are stored in Jenkins, never in this XML.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty><abortPrevious>false</abortPrevious></org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty>
+    <jenkins.model.BuildDiscarderProperty><strategy class="hudson.tasks.LogRotator"><daysToKeep>30</daysToKeep><numToKeep>20</numToKeep><artifactDaysToKeep>14</artifactDaysToKeep><artifactNumToKeep>10</artifactNumToKeep></strategy></jenkins.model.BuildDiscarderProperty>
+    <org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+      <triggers><hudson.triggers.TimerTrigger><spec>TZ=Asia/Shanghai
+H 2 * * *</spec></hudson.triggers.TimerTrigger></triggers>
+    </org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.ChoiceParameterDefinition><name>branch</name><description>Git branch</description><choices class="java.util.Arrays$ArrayList"><a class="string-array"><string>main</string></a></choices></hudson.model.ChoiceParameterDefinition>
+        <org.biouno.unochoice.CascadeChoiceParameter plugin="uno-choice">
+          <name>smoke_case</name>
+          <description>Cases from the selected branch's caseList.cfg. Scheduled builds run all collected cases when this parameter is empty.</description>
+          <randomName>tdf-case-selection</randomName>
+          <visibleItemCount>8</visibleItemCount>
+          <script class="org.biouno.unochoice.model.GroovyScript">
+            <secureScript>
+              <script><![CDATA[
+def selectedBranch = binding.hasVariable('branch') ? branch : 'main'
+if (!(selectedBranch ==~ /[A-Za-z0-9._\/-]+/) || selectedBranch.contains('..')) return [:]
+def raw = 'https://raw.githubusercontent.com/jialiangbao/autotest-testdataflow/' + selectedBranch + '/caseList.cfg'
+def connection = new URL(raw).openConnection()
+connection.setConnectTimeout(10000)
+connection.setReadTimeout(15000)
+try {
+    def props = [:]
+    connection.inputStream.getText('UTF-8').eachLine { line ->
+        def separator = line.indexOf('=')
+        if (separator > 0) props[line.substring(0, separator)] = line.substring(separator + 1)
+    }
+    def choices = [:]
+    props.each { key, value ->
+        if (key.endsWith('_case') && value) {
+            def paths = value.split(',')
+            def descriptions = (props[key + '_des'] ?: '').split(',')
+            paths.eachWithIndex { path, index ->
+                if (path.startsWith('src/testcase/') && !path.contains('..')) {
+                    choices[path] = ((index < descriptions.size() && descriptions[index]) ? descriptions[index] : path) + ':selected'
+                }
+            }
+        }
+    }
+    return choices
+} catch (Exception ignored) {
+    return [:]
+}
+              ]]></script>
+              <sandbox>false</sandbox>
+            </secureScript>
+            <secureFallbackScript><script>return [:]</script><sandbox>true</sandbox></secureFallbackScript>
+          </script>
+          <parameters class="linked-hash-map"/>
+          <choiceType>PT_CHECKBOX</choiceType>
+          <referencedParameters>branch</referencedParameters>
+          <filterable>true</filterable>
+          <filterLength>1</filterLength>
+        </org.biouno.unochoice.CascadeChoiceParameter>
+        <hudson.model.StringParameterDefinition><name>tdf_url</name><description>TestDataFlow test target and result collection endpoint; set the actual address in Jenkins.</description><defaultValue>http://127.0.0.1:8000</defaultValue><trim>true</trim></hudson.model.StringParameterDefinition>
+        <hudson.model.TextParameterDefinition>
+          <name>config</name><description>Non-secret test data. Username/password are injected from testdataflow-ui-user.</description>
+          <defaultValue>{"product":{"url":"http://127.0.0.1:8000"},"user":{"user":"","pwd":""},"testdataflow":{"project_name_prefix":"UI Automation Project","project_key_prefix":"UIAUTO","case_name_prefix":"UI Automation Case","case_tag":"ui-automation"}}</defaultValue>
+          <trim>false</trim>
+        </hudson.model.TextParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition" plugin="workflow-cps">
+    <scm class="hudson.plugins.git.GitSCM" plugin="git">
+      <configVersion>2</configVersion>
+      <userRemoteConfigs><hudson.plugins.git.UserRemoteConfig><url>https://github.com/jialiangbao/autotest-testdataflow.git</url></hudson.plugins.git.UserRemoteConfig></userRemoteConfigs>
+      <branches><hudson.plugins.git.BranchSpec><name>*/${branch}</name></hudson.plugins.git.BranchSpec></branches>
+      <doGenerateSubmoduleConfigurations>false</doGenerateSubmoduleConfigurations>
+      <submoduleCfg class="empty-list"/>
+      <extensions/>
+    </scm>
+    <scriptPath>Jenkinsfile</scriptPath>
+    <lightweight>true</lightweight>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

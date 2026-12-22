@@ -1,0 +1,10 @@
+{
+  "product": {"url": "http://127.0.0.1:8000"},
+  "user": {"user": "", "pwd": ""},
+  "testdataflow": {
+    "project_name_prefix": "UI Automation Project",
+    "project_key_prefix": "UIAUTO",
+    "case_name_prefix": "UI Automation Case",
+    "case_tag": "ui-automation"
+  }
+}
