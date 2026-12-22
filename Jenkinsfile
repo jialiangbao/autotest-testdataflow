@@ -9,8 +9,8 @@ pipeline {
     }
     triggers { cron('TZ=Asia/Shanghai\nH 2 * * *') }
     environment {
-        TDF_URL = "${params.tdf_url}"
-        TDF_TEST_URL = "${params.tdf_url}"
+        TDF_URL = "${params.target_url}"
+        TDF_TEST_URL = "${params.target_url}"
         TDF_PROJECT_KEY = 'TDF'
         TDF_HEADLESS = 'true'
         PYTHONUTF8 = '1'

@@ -2,7 +2,7 @@ node('autotest-testdataflow-agent') {
     stage('Checkout') { checkout scm }
     stage('Collect and sync cases') {
         sh 'python run_test.py --collect-only'
-        withEnv(["TDF_URL=${params.tdf_url}", 'TDF_PROJECT_KEY=TDF']) {
+        withEnv(["TDF_URL=${params.target_url}", 'TDF_PROJECT_KEY=TDF']) {
             withCredentials([string(credentialsId: 'testdataflow-api-key', variable: 'TDF_TOKEN')]) {
                 sh 'python -m src.tdf_sync sync-cases'
             }

@@ -59,7 +59,7 @@ try {
           <filterable>true</filterable>
           <filterLength>1</filterLength>
         </org.biouno.unochoice.CascadeChoiceParameter>
-        <hudson.model.StringParameterDefinition><name>tdf_url</name><description>TestDataFlow test target and result collection endpoint; set the actual address in Jenkins.</description><defaultValue>http://127.0.0.1:8000</defaultValue><trim>true</trim></hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition><name>target_url</name><description>TestDataFlow test target and result collection endpoint; set the actual address in Jenkins.</description><defaultValue>http://127.0.0.1:8000</defaultValue><trim>true</trim></hudson.model.StringParameterDefinition>
         <hudson.model.TextParameterDefinition>
           <name>config</name><description>Non-secret test data. Username/password are injected from testdataflow-ui-user.</description>
           <defaultValue>{"product":{"url":"http://127.0.0.1:8000"},"user":{"user":"","pwd":""},"testdataflow":{"project_name_prefix":"UI Automation Project","project_key_prefix":"UIAUTO","case_name_prefix":"UI Automation Case","case_tag":"ui-automation"}}</defaultValue>

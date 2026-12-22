@@ -19,7 +19,7 @@ docker build -f docker/Dockerfile -t autotest-testdataflow-agent:py314 .
 - `testdataflow-api-key`：Secret Text，TestDataFlow 的 read/write API Key。
 - `testdataflow-ui-user`：Username with password，专用 UI 测试账号。
 
-将任务参数 `tdf_url` 改为实际服务地址；`config` 仅保存非敏感测试数据。定时规则为 `TZ=Asia/Shanghai`、`H 2 * * *`，每天北京时间 02 点内运行，未选择用例时执行全部收集到的用例。
+将任务参数 `target_url` 改为实际服务地址；`config` 仅保存非敏感测试数据。定时规则为 `TZ=Asia/Shanghai`、`H 2 * * *`，每天北京时间 02 点内运行，未选择用例时执行全部收集到的用例。
 
 流水线先同步用例，再执行 UI 测试；即使断言失败，也尝试上传 JUnit，并保留 JUnit/Allure 原始制品。目标项目默认 key 为 `TDF`、名称为 `testdataflow`。Allure Jenkins 插件及报告渲染器不是镜像的一部分。
 
