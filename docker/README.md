@@ -23,6 +23,20 @@ docker build -f docker/Dockerfile -t autotest-testdataflow-agent:py314 .
 
 流水线先同步用例，再执行 UI 测试；即使断言失败，也尝试上传 JUnit，并保留 JUnit/Allure 原始制品。目标项目默认 key 为 `TDF`、名称为 `testdataflow`。Allure Jenkins 插件及报告渲染器不是镜像的一部分。
 
+执行前通过被测产品 `/health` 读取真实版本，并将版本、目标地址及北京时间开始时间保存为 `test-results/product.json`。运行名称为 `autotest-testdataflow-版本号-时间戳`，例如 `autotest-testdataflow-0.1.0-20261222223000`；时间戳格式为 `yyyyMMddHHmmss`。版本和开始时间在上传时复用，不重新读取可能已升级的产品；构建号、提交号和 Jenkins 链接仍保留在运行元数据里。版本读取失败时停止执行，不上传无版本或沿用旧版本的结果。
+
+## 独立用例执行
+
+功能用例按账号与国际化、项目概览、模块、用例库、测试运行与 JUnit、API Key、外部 API 分组。每条用例使用独立浏览器会话并自行准备唯一测试项目及数据，不依赖前一条用例；删除场景只删除自身创建的记录，不执行全局数据清理。API Key 生命周期用例会明确撤销自身创建的密钥。全量执行会新增独立测试数据，建议在专用测试环境验证，不要把业务生产实例作为默认回归靶场。
+
+```bash
+python src/generate_case_list_test.py
+python run_test.py "src/testcase/testdataflow_cases_test.py::TestDataFlowCasesTest::test_case_page_size[20]"
+python -m pytest tests -o "python_files=test_*.py" -o addopts= -q
+```
+
+`caseList.cfg` 来自真实 pytest 收集结果，参数化的每一种情况均有独立节点，能在 Jenkins 中单独选择。新增用例后必须重新生成列表。
+
 ## 本地运行与同步
 
 复制 `config.example.json` 为被忽略的 `config.json`，填写实际地址及测试账号；也可使用 `TDF_TEST_URL`、`TDF_TEST_USERNAME`、`TDF_TEST_PASSWORD` 覆盖。Windows 需要安装 Chrome。

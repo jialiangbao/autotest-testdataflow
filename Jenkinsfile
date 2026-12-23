@@ -58,7 +58,7 @@ pipeline {
             script {
                 if (fileExists('test-results/junit.xml')) {
                     try {
-                        withEnv(["TDF_RUN_NAME=${env.JOB_NAME}-${env.BUILD_NUMBER}"]) {
+                        withEnv(["TDF_RUN_NAME=${env.JOB_NAME}"]) {
                             withCredentials([string(credentialsId: 'testdataflow-api-key', variable: 'TDF_TOKEN')]) {
                                 sh 'python -m src.tdf_sync upload-results'
                             }

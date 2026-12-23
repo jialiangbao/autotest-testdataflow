@@ -3,9 +3,16 @@ from __future__ import annotations
 from urllib.parse import urljoin
 
 import allure
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Error as PlaywrightError, Page, expect
 
 from src.utils.config_util import ConfigUtil
+
+
+def fill_password(page: Page, password: str):
+    try:
+        page.locator('input[name="password"]').fill(password)
+    except PlaywrightError:
+        raise RuntimeError("Unable to fill the login password field") from None
 
 
 class TestDataFlowLoginPage:
@@ -18,6 +25,7 @@ class TestDataFlowLoginPage:
     def open(self):
         self.page.goto(urljoin(self.base_url, "login"), wait_until="domcontentloaded")
         expect(self.page.locator("#login-form")).to_be_visible(timeout=30000)
+        self.page.wait_for_function("typeof window.TDF?.t === 'function'")
         return self
 
     @allure.step("登录 TestDataFlow：{username}")
@@ -25,7 +33,7 @@ class TestDataFlowLoginPage:
         username = username or self.config.get_value("user", "user")
         password = password or self.config.get_value("user", "pwd")
         self.page.locator('input[name="username"]').fill(username)
-        self.page.locator('input[name="password"]').fill(password)
+        fill_password(self.page, password)
         self.page.locator("#login-form button[type='submit']").click()
         self.page.wait_for_url(f"{self.base_url}", timeout=30000)
         expect(self.page.locator(".sidebar")).to_be_visible(timeout=30000)

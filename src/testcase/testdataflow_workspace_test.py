@@ -4,9 +4,9 @@ from uuid import uuid4
 
 import allure
 
-from src.pages.testdataflow_cases_page import TestDataFlowCasesPage
-from src.pages.testdataflow_login_page import TestDataFlowLoginPage
-from src.pages.testdataflow_projects_page import TestDataFlowProjectsPage
+from src.pages.business_pages.testdataflow_cases_page import TestDataFlowCasesPage
+from src.pages.business_pages.testdataflow_login_page import TestDataFlowLoginPage
+from src.pages.business_pages.testdataflow_projects_page import TestDataFlowProjectsPage
 from src.testcase.base_test import BaseTest
 from src.utils.config_util import ConfigUtil
 

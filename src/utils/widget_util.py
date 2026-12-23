@@ -17,6 +17,13 @@ class WidgetUtil:
     @staticmethod
     def select_option(page, select_locator, option_text,exact=True):
         """点击下拉框并选择指定选项"""
+        if select_locator.evaluate("element => element.tagName") == "SELECT":
+            values = select_locator.locator("option").evaluate_all("options => options.map(option => option.value)")
+            if option_text in values:
+                select_locator.select_option(value=option_text)
+            else:
+                select_locator.select_option(label=option_text)
+            return
         select_locator.click()
         page.wait_for_timeout(300)
         if exact:
@@ -63,6 +70,11 @@ class WidgetUtil:
         table = page.locator(table_locator).filter(visible=True)
         expect(table).to_have_count(1)
         expect(table).to_be_visible()
+        if table.evaluate("element => element.tagName") == "TABLE":
+            headers = table.locator("thead th").all_text_contents()
+            rows = table.locator("tbody tr")
+            selected = rows.all() if index == 0 else [rows.nth(index - 1)]
+            return [dict(zip(headers, [' '.join(text.split()) for text in row.locator(":scope > td").all_text_contents()], strict=True)) for row in selected]
         headers = table.locator(".el-table__header > thead > tr > th")
         expect(headers.first).to_be_attached()
         columns = []
