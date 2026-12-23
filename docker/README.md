@@ -21,7 +21,13 @@ docker build -f docker/Dockerfile -t autotest-testdataflow-agent:py314 .
 
 将任务参数 `target_url` 改为实际服务地址；`config` 仅保存非敏感测试数据。定时规则为 `TZ=Asia/Shanghai`、`H 2 * * *`，每天北京时间 02 点内运行，未选择用例时执行全部收集到的用例。
 
-流水线先同步用例，再执行 UI 测试；即使断言失败，也尝试上传 JUnit，并保留 JUnit/Allure 原始制品。目标项目默认 key 为 `TDF`、名称为 `testdataflow`。Allure Jenkins 插件及报告渲染器不是镜像的一部分。
+流水线先收集并同步用例，再执行 UI 测试；即使断言或结果上传失败，也独立发布 JUnit、Allure 报告并保留原始制品。目标项目默认 key 为 `TDF`、名称为 `testdataflow`。
+
+安装 `pipeline-stage-view`、`pipeline-graph-view` 和 `allure-jenkins-plugin` 插件。任务首页显示 Stage View，侧栏 Stages 显示执行结构图；Allure Report 提供测试分类、步骤和附件，原始 JSON/PNG 制品不是可浏览报告的替代品。
+
+在 Manage Jenkins → Tools 配置 Allure Commandline：名称必须为 `Allure 2.43.0`，Allure 版本为 `2`，工具目录为执行节点上的 `/home/jenkins/agent/tools/allure-2.43.0`。使用官方 Maven 分发包并校验 SHA-512 后安装；此目录位于持久化 agent 挂载中，非 root 的 Jenkins 用户必须有读取和执行权限。Allure CLI 不包含在当前节点镜像中。
+
+执行结构为 `Checkout → Collect cases → Sync cases → Run selected tests → Upload results → Publish reports`。后两个阶段位于 `post/always` 中，只处理本次真实生成的 JUnit；上传失败不会阻止报告发布，未执行测试时不会伪造结果。Checkout 仅清理当前工作区的报告目录，避免复用上一轮制品。
 
 执行前通过被测产品 `/health` 读取真实版本，并将版本、目标地址及北京时间开始时间保存为 `test-results/product.json`。运行名称为 `autotest-testdataflow-版本号-时间戳`，例如 `autotest-testdataflow-0.1.0-20261222223000`；时间戳格式为 `yyyyMMddHHmmss`。版本和开始时间在上传时复用，不重新读取可能已升级的产品；构建号、提交号和 Jenkins 链接仍保留在运行元数据里。版本读取失败时停止执行，不上传无版本或沿用旧版本的结果。
 

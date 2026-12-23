@@ -23,11 +23,17 @@ pipeline {
                     env.GIT_COMMIT = revision.GIT_COMMIT
                     env.GIT_BRANCH = revision.GIT_BRANCH
                 }
+                dir('test-results') { deleteDir() }
+                dir('allure-results') { deleteDir() }
             }
         }
-        stage('Collect and sync cases') {
+        stage('Collect cases') {
             steps {
                 sh 'python run_test.py --collect-only'
+            }
+        }
+        stage('Sync cases') {
+            steps {
                 catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
                     withCredentials([string(credentialsId: 'testdataflow-api-key', variable: 'TDF_TOKEN')]) {
                         sh 'python -m src.tdf_sync sync-cases'
@@ -57,15 +63,29 @@ pipeline {
         always {
             script {
                 if (fileExists('test-results/junit.xml')) {
-                    try {
-                        withEnv(["TDF_RUN_NAME=${env.JOB_NAME}"]) {
-                            withCredentials([string(credentialsId: 'testdataflow-api-key', variable: 'TDF_TOKEN')]) {
-                                sh 'python -m src.tdf_sync upload-results'
+                    stage('Upload results') {
+                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                            withEnv(["TDF_RUN_NAME=${env.JOB_NAME}"]) {
+                                withCredentials([string(credentialsId: 'testdataflow-api-key', variable: 'TDF_TOKEN')]) {
+                                    sh 'python -m src.tdf_sync upload-results'
+                                }
                             }
                         }
-                    } finally {
-                        junit testResults: 'test-results/junit.xml', allowEmptyResults: false
-                        archiveArtifacts artifacts: 'test-results/*.xml,test-results/*.json,allure-results/**', allowEmptyArchive: true
+                    }
+                    stage('Publish reports') {
+                        try {
+                            junit testResults: 'test-results/junit.xml', allowEmptyResults: false
+                        } finally {
+                            try {
+                                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                                    allure allureVersion: '2', commandline: 'Allure 2.43.0',
+                                        includeProperties: false, jdk: '', reportBuildPolicy: 'ALWAYS',
+                                        resultPolicy: 'LEAVE_AS_IS', results: [[path: 'allure-results']]
+                                }
+                            } finally {
+                                archiveArtifacts artifacts: 'test-results/*.xml,test-results/*.json,allure-results/**', allowEmptyArchive: true
+                            }
+                        }
                     }
                 } else {
                     echo 'No JUnit report was generated. Check collection/setup errors; no execution results were fabricated.'

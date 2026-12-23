@@ -60,6 +60,43 @@ class TestDataFlowAccountPage(TestDataFlowPage):
         health = self.page.request.get(self.base_url + "health").json()
         return {"Displayed": self.page.locator(".product-version").inner_text(), "Version": health["version"], "Service": health["service"]}
 
+    @allure.step("从用户入口打开个人信息")
+    def profile(self):
+        self.page.locator('.sidebar-profile').click()
+        expect(self.page.locator('#profile-form')).to_be_visible()
+        expect(self.page.locator('#password-form')).to_be_visible()
+        return {
+            'Username': self.page.locator('#profile-form input[readonly]').input_value(),
+            'DisplayName': self.page.locator('#profile-form [name=display_name]').input_value(),
+            'Email': self.page.locator('#profile-form [name=email]').input_value(),
+            'Version': self.page.locator('#profile-version').inner_text(),
+            'Heading': self.page.locator('.page-heading h1').inner_text(),
+        }
+
+    @allure.step("验证修改密码必填字段：{field}，不修改账号密码")
+    def profile_password_required(self, field):
+        self.profile()
+        form = self.page.locator('#password-form')
+        for name in ('current_password', 'new_password', 'confirm_password'):
+            form.locator(f'[name={name}]').fill(uuid4().hex)
+        target = form.locator(f'[name={field}]')
+        target.fill('')
+        form.locator('button[type=submit]').click()
+        return {'Missing': target.evaluate('element => element.validity.valueMissing'), 'Open': form.is_visible()}
+
+    @allure.step("验证修改密码拒绝场景：{kind}，不修改账号密码")
+    def profile_password_rejected(self, kind):
+        self.profile()
+        form = self.page.locator('#password-form')
+        new = 'short' if kind == 'short' else uuid4().hex
+        form.locator('[name=current_password]').fill(uuid4().hex)
+        form.locator('[name=new_password]').fill(new)
+        form.locator('[name=confirm_password]').fill(uuid4().hex if kind == 'mismatch' else new)
+        form.locator('button[type=submit]').click()
+        if kind != 'short':
+            expect(self.page.locator('#password-error')).not_to_be_empty()
+        return {'Error': self.page.locator('#password-error').inner_text(), 'Short': form.locator('[name=new_password]').evaluate('element => element.validity.tooShort'), 'Open': form.is_visible()}
+
     @allure.step("检查手机界面导航与横向溢出")
     def mobile_layout(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
