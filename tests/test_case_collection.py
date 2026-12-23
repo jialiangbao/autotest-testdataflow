@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -76,3 +77,9 @@ def test_jenkins_case_choices_match_real_collection_including_parameters(tmp_pat
     assert set(selected) == {case['identifier'] for case in cases}
     assert any('[' in node for node in selected)
     assert all(case['name'] and case['folder'] and case['description'] for case in cases)
+    for case in cases:
+        assert re.fullmatch(r'[A-Za-z0-9 ]+', case['name']), f"Unclean case name: {case['name']}"
+        assert re.fullmatch(r'[A-Za-z0-9 .]+', case['description']), f"Unclean case description: {case['description']}"
+        parameter = re.search(r'\[(.*)\]$', case['identifier'])
+        if parameter:
+            assert re.fullmatch(r'[A-Za-z0-9_]+', parameter.group(1)), f"Unclean parameter ID: {case['identifier']}"

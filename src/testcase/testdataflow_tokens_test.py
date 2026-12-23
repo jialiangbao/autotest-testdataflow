@@ -8,10 +8,10 @@ from src.testcase.testdataflow_support import FunctionalTest
 @allure.epic('TestDataFlow')
 @allure.feature('API Keys')
 class TestDataFlowTokensTest(FunctionalTest):
-    @pytest.mark.parametrize('scopes', [('read',), ('write',), ('read', 'write')], ids=['read-only', 'write-only', 'read-write'])
-    @allure.title('Create and verify API Key scopes {scopes}')
-    def test_key_permissions(self, drivers, scopes):
-        """Create a private key; verify its exact read and write scopes; explicitly revoke only this key.
+    @pytest.mark.parametrize('scopes,label', [(('read',), 'read only'), (('write',), 'write only'), (('read', 'write'), 'read and write')], ids=['read_only', 'write_only', 'read_write'])
+    @allure.title('Create and verify API Key permissions for {label}')
+    def test_key_permissions(self, drivers, scopes, label):
+        """Create a private key and verify its read and write scopes before explicitly revoking only this key.
         |level1
         """
         self.start(drivers, project=False)
@@ -28,7 +28,7 @@ class TestDataFlowTokensTest(FunctionalTest):
 
     @allure.title('Copy a saved API Key after reloading its list')
     def test_copy_saved_key(self, drivers):
-        """Create and reload a private key; verify saved-key copying without exposing the secret; revoke this key.
+        """Create and reload a private key and verify saved key copying without exposing the secret before revoking this key.
         |level1
         """
         self.start(drivers, project=False)
@@ -57,7 +57,7 @@ class TestDataFlowTokensTest(FunctionalTest):
 
     @allure.title('Cancel API Key revocation without disabling the key')
     def test_cancel_revocation(self, drivers):
-        """Cancel revocation of this scenario's key; verify it remains usable; then explicitly revoke it.
+        """Cancel revocation of the key created by this scenario and verify it remains usable before explicitly revoking it.
         |level2
         """
         self.start(drivers, project=False)
@@ -95,7 +95,7 @@ class TestDataFlowTokensTest(FunctionalTest):
 
     @allure.title('Require an API Key name')
     def test_key_name_required(self, drivers):
-        """Verify the empty key-name field is rejected without creating a key.
+        """Verify the empty key name field is rejected without creating a key.
         |level2
         """
         self.start(drivers, project=False)

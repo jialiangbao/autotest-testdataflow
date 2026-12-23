@@ -33,7 +33,7 @@ class TestDataFlowProjectsTest(FunctionalTest):
 
     @allure.title("Cancel editing a project without persisting changes")
     def test_cancel_project_edit(self, drivers):
-        """Cancel editing only this scenario's project and verify all original fields remain.
+        """Cancel editing only the project created by this scenario and verify all original fields remain.
         |level2
         """
         _, project = self.start(drivers)
@@ -53,7 +53,7 @@ class TestDataFlowProjectsTest(FunctionalTest):
 
     @allure.title("Require a project name")
     def test_project_name_required(self, drivers):
-        """Verify native required-field validation without creating an unnamed project.
+        """Verify native required field validation without creating an unnamed project.
         |level2
         """
         self.start(drivers, project=False)
@@ -72,7 +72,7 @@ class TestDataFlowProjectsTest(FunctionalTest):
     @pytest.mark.parametrize("field", ['name', 'key', 'description'])
     @allure.title("Find an independent project by {field}")
     def test_project_search(self, drivers, field):
-        """Search only this scenario's uniquely identifiable project and verify the matched name.
+        """Search only the uniquely identifiable project created by this scenario and verify the matched name.
         |level2
         """
         api, project = self.start(drivers)
@@ -85,7 +85,7 @@ class TestDataFlowProjectsTest(FunctionalTest):
 
     @allure.title("Keep a project when deletion is cancelled")
     def test_cancel_project_deletion(self, drivers):
-        """Cancel deletion of this scenario's project and verify it still exists.
+        """Cancel deletion of the project created by this scenario and verify it still exists.
         |level2
         """
         api, project = self.start(drivers)
@@ -108,7 +108,7 @@ class TestDataFlowProjectsTest(FunctionalTest):
 
     @allure.title("Count manual and automated cases in the project overview")
     def test_project_overview_counts(self, drivers):
-        """Prepare only this project's manual and automated cases plus a mixed result run and verify counts and skip-excluded rate.
+        """Prepare only the manual and automated cases for this project plus a mixed result run and verify counts and the rate excluding skipped results.
         |level1
         """
         api, project = self.start(drivers)

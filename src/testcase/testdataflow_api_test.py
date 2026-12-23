@@ -36,7 +36,7 @@ class TestDataFlowApiTest(FunctionalTest):
 
     @allure.title('Reject a case folder belonging to a different project')
     def test_cross_project_folder(self, drivers):
-        """Reject only this scenario's foreign folder ID without creating a case in the target project.
+        """Reject only the foreign folder ID created by this scenario without creating a case in the target project.
         |level2
         """
         api, project = self.start(drivers)
@@ -60,7 +60,7 @@ class TestDataFlowApiTest(FunctionalTest):
 
     @allure.title('Deduplicate and update a manual run selection snapshot')
     def test_update_selected_cases(self, drivers):
-        """Update the private run's selected IDs without creating duplicate snapshot entries.
+        """Update the selected IDs of the private run without creating duplicate snapshot entries.
         |level2
         """
         api, project = self.start(drivers)
@@ -95,7 +95,7 @@ class TestDataFlowApiTest(FunctionalTest):
 
     @allure.title('Complete a private run through the API')
     def test_complete_run(self, drivers):
-        """Explicitly complete only this scenario's empty run without inventing any test results.
+        """Explicitly complete only the empty run for this scenario without inventing any test results.
         |level2
         """
         api, project = self.start(drivers)
@@ -106,7 +106,7 @@ class TestDataFlowApiTest(FunctionalTest):
 
     @allure.title('Persist run metadata independently from case mappings')
     def test_run_metadata(self, drivers):
-        """Persist the private run's version and source metadata using the external update API.
+        """Persist version and source metadata for the private run using the external update API.
         |level2
         """
         api, project = self.start(drivers)
@@ -143,9 +143,9 @@ class TestDataFlowApiTest(FunctionalTest):
         status, result = api.request('GET', f"/api/v1/runs/{run['id']}/results?status=failed&q=result_1&limit=1&offset=0")
         assert status == 200 and result['total'] == 1 and result['items'][0]['status'] == 'failed', f"Result query differs: {result}"
 
-    @pytest.mark.parametrize('payload,expected', [([], 400), ([{'name': 'Invalid status', 'status': 'unknown'}], 422)], ids=['empty', 'invalid-status'])
-    @allure.title('Reject invalid result payload {payload}')
-    def test_invalid_result_payload(self, drivers, payload, expected):
+    @pytest.mark.parametrize('payload,expected,label', [([], 400, 'an empty result payload'), ([{'name': 'Invalid status', 'status': 'unknown'}], 422, 'a result payload with an invalid status')], ids=['empty', 'invalid_status'])
+    @allure.title('Reject {label}')
+    def test_invalid_result_payload(self, drivers, payload, expected, label):
         """Reject one invalid payload without changing the empty private run.
         |level2
         """
@@ -167,9 +167,9 @@ class TestDataFlowApiTest(FunctionalTest):
         _, result = api.request('GET', f"/api/v1/runs/{run['id']}")
         assert status == 400 and result['result_count'] == 0, f"Foreign run import changed data: HTTP {status}"
 
-    @pytest.mark.parametrize('metadata', ['[]', '{broken'], ids=['not-object', 'malformed'])
-    @allure.title('Reject invalid JUnit import metadata {metadata}')
-    def test_invalid_import_metadata(self, drivers, metadata):
+    @pytest.mark.parametrize('metadata,label', [('[]', 'metadata that is not an object'), ('{broken', 'malformed metadata')], ids=['not_object', 'malformed'])
+    @allure.title('Reject {label} in JUnit import')
+    def test_invalid_import_metadata(self, drivers, metadata, label):
         """Reject invalid import metadata without creating a run in the private project.
         |level2
         """

@@ -8,9 +8,9 @@ from src.testcase.testdataflow_support import FunctionalTest
 @allure.epic("TestDataFlow")
 @allure.feature("Case Repository")
 class TestDataFlowCasesTest(FunctionalTest):
-    @pytest.mark.parametrize('automated', [False, True], ids=['manual', 'automated'])
-    @allure.title("Create a case with automated={automated}")
-    def test_create_case_type(self, drivers, automated):
+    @pytest.mark.parametrize('automated,label', [(False, 'a manual case'), (True, 'an automated case')], ids=['manual', 'automated'])
+    @allure.title("Create {label}")
+    def test_create_case_type(self, drivers, automated, label):
         """Create one case in an independent project and verify its persisted execution type and fields.
         |level1
         """
@@ -41,7 +41,7 @@ class TestDataFlowCasesTest(FunctionalTest):
         assert result == expected, f"Persisted edited case differs: {result}"
 
     @pytest.mark.parametrize('priority', ['high', 'medium', 'low'])
-    @allure.title("Persist case priority {priority}")
+    @allure.title("Persist the case priority as {priority}")
     def test_case_priority(self, drivers, priority):
         """Set one priority on an independently prepared case and verify its saved value.
         |level2
@@ -54,7 +54,7 @@ class TestDataFlowCasesTest(FunctionalTest):
         assert actual == priority, f"Expected priority {priority}; got {actual}"
 
     @pytest.mark.parametrize('source', ['manual', 'automated', 'junit', 'api'])
-    @allure.title("Persist case source {source}")
+    @allure.title("Persist the case source as {source}")
     def test_case_source(self, drivers, source):
         """Persist one supported case source without deriving the execution type from its label.
         |level2
@@ -68,7 +68,7 @@ class TestDataFlowCasesTest(FunctionalTest):
 
     @allure.title("Reorder and remove case steps")
     def test_reorder_and_remove_steps(self, drivers):
-        """Reorder the private case's second step upward and delete its last step.
+        """Reorder the second step of the private case upward and delete its last step.
         |level2
         """
         api, project = self.start(drivers)
@@ -80,7 +80,7 @@ class TestDataFlowCasesTest(FunctionalTest):
 
     @allure.title("Require a case name before saving")
     def test_case_name_required(self, drivers):
-        """Attempt an empty-name draft in a private project and verify no case is created.
+        """Attempt an empty name draft in a private project and verify no case is created.
         |level2
         """
         api, project = self.start(drivers)
@@ -101,7 +101,7 @@ class TestDataFlowCasesTest(FunctionalTest):
 
     @allure.title("Keep classification tags independent from execution type")
     def test_tags_do_not_change_execution_type(self, drivers):
-        """Save automation-like tags on a private manual case and verify it remains manual.
+        """Save automation style tags on a private manual case and verify it remains manual.
         |level2
         """
         api, project = self.start(drivers)
@@ -111,10 +111,21 @@ class TestDataFlowCasesTest(FunctionalTest):
         result = page.details(case['name'])
         assert result['automated'] == 'false' and result['tags'] == 'automation, manual, smoke', f"Tags changed execution type: {result}"
 
-    @pytest.mark.parametrize('method', ['close', 'cancel', 'escape', 'backdrop'])
-    @pytest.mark.parametrize('discard', [True, False], ids=['discard', 'keep-editing'])
-    @allure.title("Handle unsaved changes via {method} with discard={discard}")
-    def test_unsaved_changes(self, drivers, method, discard):
+    @pytest.mark.parametrize('method,discard,action', [
+        ('close', True, 'discard via close'),
+        ('cancel', True, 'discard via cancel'),
+        ('escape', True, 'discard via escape'),
+        ('backdrop', True, 'discard via backdrop'),
+        ('close', False, 'keep editing via close'),
+        ('cancel', False, 'keep editing via cancel'),
+        ('escape', False, 'keep editing via escape'),
+        ('backdrop', False, 'keep editing via backdrop'),
+    ], ids=[
+        'discard_close', 'discard_cancel', 'discard_escape', 'discard_backdrop',
+        'keep_editing_close', 'keep_editing_cancel', 'keep_editing_escape', 'keep_editing_backdrop',
+    ])
+    @allure.title("Handle unsaved changes and {action}")
+    def test_unsaved_changes(self, drivers, method, discard, action):
         """Check an unsaved private case draft through one close gesture without changing saved data.
         |level2
         """
@@ -128,9 +139,9 @@ class TestDataFlowCasesTest(FunctionalTest):
         if not discard:
             assert result['Draft'] == 'Unsaved independent draft', f"Draft was lost: {result}"
 
-    @pytest.mark.parametrize('accept', [True, False], ids=['delete', 'cancel'])
-    @allure.title("Handle deletion of a private case with confirm={accept}")
-    def test_case_deletion(self, drivers, accept):
+    @pytest.mark.parametrize('accept,label', [(True, 'confirmation'), (False, 'cancellation')], ids=['delete', 'cancel'])
+    @allure.title("Handle private case deletion with {label}")
+    def test_case_deletion(self, drivers, accept, label):
         """Create an isolated case and explicitly confirm or cancel deletion of only that case.
         |level2
         """
@@ -140,9 +151,9 @@ class TestDataFlowCasesTest(FunctionalTest):
         status, _ = api.request('GET', f"/api/v1/cases/{case['id']}")
         assert status == (404 if accept else 200), f"Case deletion differs: HTTP {status}"
 
-    @pytest.mark.parametrize('field', ['name', 'identifier', 'class_name'])
-    @allure.title("Search cases by {field}")
-    def test_case_search(self, drivers, field):
+    @pytest.mark.parametrize('field,label', [('name', 'name'), ('identifier', 'identifier'), ('class_name', 'class name')], ids=['name', 'identifier', 'class_name'])
+    @allure.title("Search cases by {label}")
+    def test_case_search(self, drivers, field, label):
         """Find one private case by a unique value while excluding another case in the same private project.
         |level2
         """
@@ -152,10 +163,10 @@ class TestDataFlowCasesTest(FunctionalTest):
         result = TestDataFlowCasesPage(drivers, project['id'], self.url).filter_cases(q=case[field])
         assert result == [case['name']], f"Case search differs: {result}"
 
-    @pytest.mark.parametrize('automated', ['', 'true', 'false'], ids=['all', 'automated', 'manual'])
-    @allure.title("Filter case execution type {automated}")
-    def test_execution_type_filter(self, drivers, automated):
-        """Prepare manual and automated cases privately and verify one execution-type selection.
+    @pytest.mark.parametrize('automated,label', [('', 'any'), ('true', 'automated'), ('false', 'manual')], ids=['all', 'automated', 'manual'])
+    @allure.title("Filter cases for {label} execution type")
+    def test_execution_type_filter(self, drivers, automated, label):
+        """Prepare manual and automated cases privately and verify one execution type selection.
         |level2
         """
         api, project = self.start(drivers)
@@ -165,7 +176,7 @@ class TestDataFlowCasesTest(FunctionalTest):
         expected = [auto['name']] if automated == 'true' else [manual['name']] if automated == 'false' else [manual['name'], auto['name']]
         assert set(result) == set(expected), f"Execution-type filtering differs: {result}"
 
-    @allure.title("Combine module tag and execution-type filters")
+    @allure.title("Combine module tag and execution type filters")
     def test_combined_filters(self, drivers):
         """Combine all three filters within an isolated project and exclude each independently mismatched case.
         |level1
@@ -180,7 +191,7 @@ class TestDataFlowCasesTest(FunctionalTest):
 
     @allure.title("Clear case filters without losing private project data")
     def test_clear_case_filters(self, drivers):
-        """Apply and clear filters in an independent two-case project.
+        """Apply and clear filters in an independent project with two cases.
         |level2
         """
         api, project = self.start(drivers)
@@ -193,7 +204,7 @@ class TestDataFlowCasesTest(FunctionalTest):
     @pytest.mark.parametrize('size', [10, 20, 30, 50, 100])
     @allure.title("Set the case page size to {size}")
     def test_case_page_size(self, drivers, size):
-        """Change one supported case page size in a private eleven-case repository.
+        """Change one supported case page size in a private repository with eleven cases.
         |level2
         """
         api, project = self.start(drivers)
@@ -203,7 +214,7 @@ class TestDataFlowCasesTest(FunctionalTest):
         state, rows = page.pagination(), page.query_cases()
         assert state['Size'] == str(size) and len(rows) == min(11, size), f"Case page size differs: {state}, rows={len(rows)}"
 
-    @allure.title("Navigate case pages with the default ten-row limit")
+    @allure.title("Navigate case pages with the default ten row limit")
     def test_case_pagination(self, drivers):
         """Navigate forward and backward through only the eleven cases prepared by this scenario.
         |level2

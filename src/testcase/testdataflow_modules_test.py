@@ -21,7 +21,7 @@ class TestDataFlowModulesTest(FunctionalTest):
         assert child['parent_id'] == root['id'] and child['path'] == 'Root/Child', f"Module hierarchy differs: {child}"
         assert {item['path'] for item in folders} == {'Root', 'Root/Child'}, f"Saved modules differ: {folders}"
 
-    @allure.title("Persist a module's expanded and collapsed state")
+    @allure.title("Persist expanded and collapsed module state")
     def test_module_expansion(self, drivers):
         """Expand a private module then verify its state persists on reload and can be collapsed again.
         |level2
@@ -39,7 +39,7 @@ class TestDataFlowModulesTest(FunctionalTest):
 
     @allure.title("Filter cases by a nested module")
     def test_nested_module_filter(self, drivers):
-        """Filter only this project's nested module and exclude its sibling-module case.
+        """Filter the nested module of this project and exclude a case from a sibling module.
         |level2
         """
         api, project = self.start(drivers)
@@ -58,10 +58,10 @@ class TestDataFlowModulesTest(FunctionalTest):
         result = TestDataFlowCasesPage(drivers, project['id'], self.url).create_folder('Duplicate')
         assert result['Status'] == 409 and result['Error'], f"Duplicate module was not rejected: {result}"
 
-    @pytest.mark.parametrize('name', ['Invalid/Name', 'Invalid\\Name', '__none__'], ids=['slash', 'backslash', 'reserved'])
-    @allure.title("Reject invalid module name {name}")
-    def test_invalid_module_name(self, drivers, name):
-        """Reject one invalid module name within this scenario's otherwise empty project.
+    @pytest.mark.parametrize('name,label', [('Invalid/Name', 'containing a slash'), ('Invalid\\Name', 'containing a backslash'), ('__none__', 'using a reserved name')], ids=['slash', 'backslash', 'reserved'])
+    @allure.title("Reject an invalid module name {label}")
+    def test_invalid_module_name(self, drivers, name, label):
+        """Reject one invalid module name within an otherwise empty private project.
         |level2
         """
         api, project = self.start(drivers)
@@ -71,7 +71,7 @@ class TestDataFlowModulesTest(FunctionalTest):
 
     @allure.title("Delete a private module subtree while keeping its cases")
     def test_delete_module_keeps_cases(self, drivers):
-        """Explicitly delete only this scenario's module tree and verify its case moves to unassigned.
+        """Explicitly delete only the module tree created by this scenario and verify its case moves to unassigned.
         |level2
         """
         api, project = self.start(drivers)

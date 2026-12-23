@@ -15,9 +15,9 @@ from src.utils.config_util import ConfigUtil
 @allure.feature("Workspace")
 class TestDataFlowWorkspaceTest(BaseTest):
     @allure.feature("Projects")
-    @allure.title("Create, inspect and delete a project")
+    @allure.title("Create and delete a project with verification")
     def test_create_project(self, drivers):
-        """Create a unique project, verify its list and detail data, then delete only that project.
+        """Create a unique project and verify its list and detail data before deleting only that project.
         |level1
         """
         config = ConfigUtil()
@@ -47,7 +47,7 @@ class TestDataFlowWorkspaceTest(BaseTest):
     @allure.feature("Case Repository")
     @allure.title("Create a case with steps and verify its saved details")
     def test_create_case_with_steps(self, drivers):
-        """Create a unique project and case, verify saved steps, then delete only the test project.
+        """Create a unique project and case and verify saved steps before deleting only the test project.
         |level1
         """
         config = ConfigUtil()

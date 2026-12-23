@@ -9,9 +9,9 @@ from src.utils.testdataflow_api import junit_report
 @allure.epic("TestDataFlow")
 @allure.feature("Test Runs and JUnit")
 class TestDataFlowRunsTest(FunctionalTest):
-    @pytest.mark.parametrize('selection', ['all', 'subset', 'none'])
-    @allure.title("Create a manual run with case selection {selection}")
-    def test_manual_run_selection(self, drivers, selection):
+    @pytest.mark.parametrize('selection,label', [('all', 'all cases'), ('subset', 'a subset of cases'), ('none', 'no cases')], ids=['all', 'subset', 'none'])
+    @allure.title("Create a manual run selecting {label}")
+    def test_manual_run_selection(self, drivers, selection, label):
         """Prepare private manual and automated cases and create a run with an independent selection.
         |level1
         """
@@ -36,10 +36,10 @@ class TestDataFlowRunsTest(FunctionalTest):
         _, result = api.request('GET', f'/api/v1/runs/{run_id}')
         assert result['result_count'] == 0 and result['metadata']['selected_case_ids'] == [], f"Empty run contains unexpected data: {result}"
 
-    @pytest.mark.parametrize('mode', ['clear', 'all'])
-    @allure.title("Use the run case picker's {mode} selection control")
-    def test_case_picker_controls(self, drivers, mode):
-        """Search private cases and verify the explicit clear or select-all control.
+    @pytest.mark.parametrize('mode,label', [('clear', 'clear'), ('all', 'select all')], ids=['clear', 'all'])
+    @allure.title("Use the {label} selection control in the run case picker")
+    def test_case_picker_controls(self, drivers, mode, label):
+        """Search private cases and verify the explicit clear or select all control.
         |level2
         """
         api, project = self.start(drivers)
@@ -60,7 +60,7 @@ class TestDataFlowRunsTest(FunctionalTest):
 
     @allure.title("Edit run name note and report link")
     def test_edit_run(self, drivers):
-        """Edit only this scenario's run and verify its display and saved report link.
+        """Edit only the run created by this scenario and verify its display and saved report link.
         |level2
         """
         api, project = self.start(drivers)
@@ -69,9 +69,9 @@ class TestDataFlowRunsTest(FunctionalTest):
         result = TestDataFlowRunsPage(drivers, project['id'], self.url).edit_run(run['id'], name, 'Edited note', link)
         assert result['Name'] == name and 'Edited note' in result['Info'] and link in result['Links'], f"Edited run differs: {result}"
 
-    @pytest.mark.parametrize('accept', [True, False], ids=['delete', 'cancel'])
-    @allure.title("Handle private run deletion with confirm={accept}")
-    def test_run_deletion(self, drivers, accept):
+    @pytest.mark.parametrize('accept,label', [(True, 'confirmation'), (False, 'cancellation')], ids=['delete', 'cancel'])
+    @allure.title("Handle private run deletion with {label}")
+    def test_run_deletion(self, drivers, accept, label):
         """Create a run with results then explicitly delete or preserve only that run.
         |level2
         """
@@ -84,7 +84,7 @@ class TestDataFlowRunsTest(FunctionalTest):
 
     @allure.title("Import JUnit results without registering cases or mappings")
     def test_import_unregistered_junit(self, drivers):
-        """Import a private unregistered JUnit result and verify no case-library record is required or created.
+        """Import a private unregistered JUnit result and verify no case library record is required or created.
         |level1
         """
         api, project = self.start(drivers)
@@ -128,9 +128,9 @@ class TestDataFlowRunsTest(FunctionalTest):
         _, runs = api.request('GET', f"/api/v1/projects/{project['id']}/runs")
         assert result['Status'] == 400 and result['Error'] and runs['total'] == 0, f"Invalid XML changed run data: {result}"
 
-    @allure.title("Exclude skipped results from pass-rate calculations")
+    @allure.title("Exclude skipped results from pass rate calculations")
     def test_result_summary(self, drivers):
-        """Verify all four result counters and the skip-excluded rate using only one private mixed run.
+        """Verify all four result counters and the pass rate excluding skipped results using only one private mixed run.
         |level1
         """
         api, project = self.start(drivers)
@@ -140,10 +140,10 @@ class TestDataFlowRunsTest(FunctionalTest):
         expected = {'Total results': '4', 'Passed': '1', 'Failed': '1', 'Error': '1', 'Skipped': '1', 'Pass rate': '33.33%'}
         assert result == expected, f"Run summary differs: {result}"
 
-    @pytest.mark.parametrize('statuses', [[], ['skipped']], ids=['empty', 'all-skipped'])
-    @allure.title("Display a non-misleading rate for {statuses}")
-    def test_zero_denominator_rate(self, drivers, statuses):
-        """Verify an empty or all-skipped private run does not display a 100-percent pass rate.
+    @pytest.mark.parametrize('statuses,label', [([], 'empty results'), (['skipped'], 'all skipped results')], ids=['empty', 'all_skipped'])
+    @allure.title("Display a valid pass rate for {label}")
+    def test_zero_denominator_rate(self, drivers, statuses, label):
+        """Verify an empty or all skipped private run does not display a 100 percent pass rate.
         |level2
         """
         api, project = self.start(drivers)
@@ -153,10 +153,10 @@ class TestDataFlowRunsTest(FunctionalTest):
         result = TestDataFlowRunsPage(drivers, project['id'], self.url).summary(run['id'])
         assert result['Pass rate'] == '0.0%', f"Zero-denominator rate differs: {result}"
 
-    @pytest.mark.parametrize('status,label', [('passed', 'Passed'), ('failed', 'Failed'), ('error', 'Error'), ('skipped', 'Skipped')])
-    @allure.title("Filter run results by {status}")
+    @pytest.mark.parametrize('status,label', [('passed', 'Passed'), ('failed', 'Failed'), ('error', 'Error'), ('skipped', 'Skipped')], ids=['passed', 'failed', 'error', 'skipped'])
+    @allure.title("Show only {status} results")
     def test_result_status_filter(self, drivers, status, label):
-        """Select one result-status tab in a private four-status run.
+        """Select one result status tab in a private run with all four statuses.
         |level2
         """
         api, project = self.start(drivers)
@@ -193,7 +193,7 @@ class TestDataFlowRunsTest(FunctionalTest):
     @pytest.mark.parametrize('size', [5, 10, 20, 30, 50, 100])
     @allure.title("Set the run page size to {size}")
     def test_run_page_size(self, drivers, size):
-        """Change one supported run page size in an independently prepared six-run project.
+        """Change one supported run page size in an independently prepared project with six runs.
         |level2
         """
         api, project = self.start(drivers)
@@ -204,9 +204,9 @@ class TestDataFlowRunsTest(FunctionalTest):
         state, names = page.pagination(), page.names()
         assert state['Size'] == str(size) and len(names) == min(size, 6), f"Run page size differs: {state}, rows={len(names)}"
 
-    @allure.title("Navigate runs using the default five-run page size")
+    @allure.title("Navigate runs using the default five run page size")
     def test_run_pagination(self, drivers):
-        """Navigate two pages containing only this scenario's six private runs.
+        """Navigate two pages containing only the six private runs created by this scenario.
         |level2
         """
         api, project = self.start(drivers)
@@ -221,7 +221,7 @@ class TestDataFlowRunsTest(FunctionalTest):
 
     @allure.title("Navigate more than one hundred result rows")
     def test_result_pagination(self, drivers):
-        """Navigate two result pages using 101 results belonging only to this scenario's run.
+        """Navigate two result pages using 101 results belonging only to the private run created by this scenario.
         |level2
         """
         api, project = self.start(drivers)

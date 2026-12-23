@@ -30,6 +30,8 @@ class AlertRulesTest(BaseTest):
 - `drivers` 是唯一入口 fixture（`src/testcase/conftest.py`，含录屏与失败截图；仅 setup/call 失败用例附加视频）。
 - docstring 末行 `|levelN` 决定 `caseList.cfg` 分组：`level1`=冒烟、`level2`=一般。
 - `epic / feature / title` 必须英文且非空，用于统一 Allure 报告分类与用例名称。
+- `@allure.title` 与 docstring 用例描述只使用英文大小写字母、数字、空格和句点，不使用中文、逗号、分号、引号、括号、反斜杠、等号、连字符等特殊字符。
+- `@pytest.mark.parametrize` 必须提供显式 `ids`，且参数 ID 只使用英文大小写字母、数字和下划线，不使用中文、空格、连字符或转义序列。
 
 ## 3. 用例步骤结构
 
