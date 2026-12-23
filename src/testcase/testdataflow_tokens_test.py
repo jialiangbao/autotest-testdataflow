@@ -14,13 +14,15 @@ class TestDataFlowTokensTest(FunctionalTest):
         """Create a private key and verify its read and write scopes before explicitly revoking only this key.
         |level1
         """
-        self.start(drivers, project=False)
+        api, _ = self.start(drivers, project=False)
         page = TestDataFlowTokensPage(drivers, self.url)
         name = self.name('Scope key')
         key = page.create_key(name, scopes)
         details = page.details(name)
         read_status, _ = page.key_request(key['ID'], 'GET', '/api/v1/projects')
-        write_status, _ = page.key_request(key['ID'], 'POST', '/api/v1/projects', {'name': self.name('Key-owned project')})
+        write_status, write_project = page.key_request(key['ID'], 'POST', '/api/v1/projects', {'name': self.name('Key-owned project')})
+        if write_status == 201 and isinstance(write_project, dict) and write_project.get('id') is not None:
+            api.track_project(write_project['id'])
         page.revoke(name)
         assert set(details['Scopes']) == set(scopes) and details['CopyAvailable'], f"Saved key scopes differ: {details}"
         assert read_status == (200 if 'read' in scopes else 403), f"Read permission differs: HTTP {read_status}"

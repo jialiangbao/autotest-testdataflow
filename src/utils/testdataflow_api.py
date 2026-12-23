@@ -18,6 +18,7 @@ class TestDataFlowApi:
         self.page = page
         self.config = config or ConfigUtil()
         self.base_url = self.config.get_value("product", "url").rstrip("/") + "/"
+        self._created_project_ids = []
 
     def request(self, method, path, data=None, headers=None, multipart=None):
         options = {"method": method}
@@ -40,14 +41,31 @@ class TestDataFlowApi:
             raise RuntimeError(f"Test data preparation failed: HTTP {status} POST {path}")
         return body
 
+    def track_project(self, project_id):
+        if project_id is not None and project_id not in self._created_project_ids:
+            self._created_project_ids.append(project_id)
+
     @allure.step("准备独立项目（副作用：仅创建本用例的唯一项目）")
     def project(self):
         suffix = uuid4().hex[:12].upper()
-        return self.create("/api/v1/projects", {
+        project = self.create("/api/v1/projects", {
             "name": f"{self.config.get_value('testdataflow', 'project_name_prefix') or 'UI Automation Project'} {suffix}",
             "key": f"{self.config.get_value('testdataflow', 'project_key_prefix') or 'UIAUTO'}{suffix}",
             "description": "Isolated data for one repeatable automation scenario",
         })
+        self.track_project(project.get("id"))
+        return project
+
+    @allure.step("清理本用例创建的项目")
+    def cleanup_projects(self):
+        errors = []
+        while self._created_project_ids:
+            project_id = self._created_project_ids.pop()
+            status, _ = self.request("DELETE", f"/api/v1/projects/{project_id}")
+            if status not in (200, 204, 404):
+                errors.append(f"project {project_id}: HTTP {status}")
+        if errors:
+            raise RuntimeError("Test project cleanup failed: " + ", ".join(errors))
 
     @allure.step("准备当前项目的独立用例数据")
     def cases(self, project_id, count=1, **fields):

@@ -9,6 +9,7 @@ from src.pages.business_pages.testdataflow_login_page import TestDataFlowLoginPa
 from src.pages.business_pages.testdataflow_projects_page import TestDataFlowProjectsPage
 from src.testcase.base_test import BaseTest
 from src.utils.config_util import ConfigUtil
+from src.utils.testdataflow_api import TestDataFlowApi
 
 
 @allure.epic("TestDataFlow")
@@ -26,6 +27,7 @@ class TestDataFlowWorkspaceTest(BaseTest):
         key = f"{config.get_value('testdataflow', 'project_key_prefix')}{suffix}"
         description = "Created by the TestDataFlow project lifecycle UI test"
         TestDataFlowLoginPage(drivers, config).open_workspace()
+        self.api = TestDataFlowApi(drivers, config)
         page = TestDataFlowProjectsPage(drivers, self.url)
 
         # 1. 查询独立测试数据
@@ -33,6 +35,7 @@ class TestDataFlowWorkspaceTest(BaseTest):
         assert before == [], f"期望无同名项目，实际 {before}"
         # 2. 添加测试项目
         project_id = page.create_project(name, key, description)
+        self.api.track_project(project_id)
         # 3. 判断列表数据
         rows = page.query_projects(name)
         assert rows == [name], f"期望项目列表 {[name]}，实际 {rows}"
@@ -59,8 +62,10 @@ class TestDataFlowWorkspaceTest(BaseTest):
         tag = config.get_value("testdataflow", "case_tag")
         description = "Verify a case with executable steps and expected results"
         TestDataFlowLoginPage(drivers, config).open_workspace()
+        self.api = TestDataFlowApi(drivers, config)
         projects = TestDataFlowProjectsPage(drivers, self.url)
         project_id = projects.create_project(project_name, project_key, "Case repository UI test")
+        self.api.track_project(project_id)
         page = TestDataFlowCasesPage(drivers, project_id, self.url)
 
         # 1. 查询独立测试数据

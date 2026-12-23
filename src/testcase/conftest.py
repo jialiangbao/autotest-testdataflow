@@ -86,3 +86,13 @@ def drivers(request):
 
     request.addfinalizer(exit_chrome)
     return driver
+
+
+@pytest.fixture(scope='function', autouse=True)
+def cleanup_created_projects(drivers, request):
+    """删除每条用例通过 API 或界面创建的独立项目，避免回归数据持续累积。"""
+    yield
+    instance = getattr(request.node, 'instance', None)
+    cleanup = getattr(instance, 'cleanup_test_projects', None)
+    if callable(cleanup):
+        cleanup()

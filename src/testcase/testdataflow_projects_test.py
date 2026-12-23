@@ -13,10 +13,11 @@ class TestDataFlowProjectsTest(FunctionalTest):
         """Create a uniquely named project with no key and verify the saved generated key.
         |level2
         """
-        self.start(drivers, project=False)
+        api, _ = self.start(drivers, project=False)
         page = TestDataFlowProjectsPage(drivers, self.url)
         name = self.name("Generated key")
         project_id = page.create_project(name)
+        api.track_project(project_id)
         result = page.get_details(project_id)
         assert result["Name"] == name and result["Key"], f"Generated project data differs: {result}"
 

@@ -30,3 +30,8 @@ class BaseTest(object):
         end_test_time = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime())
         AllureUtil.allure_step_no(f"{method.__name__} end time：{end_test_time}")
         print(f"teardown_method：{method.__name__} end time：{end_test_time}")
+
+    def cleanup_test_projects(self):
+        api = getattr(self, "api", None)
+        if api is not None:
+            api.cleanup_projects()
